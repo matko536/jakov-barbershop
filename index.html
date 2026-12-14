@@ -21,11 +21,9 @@
         <a href="#usluge" class="nav-link">Usluge</a>
         <a href="#rezervacija" class="nav-link">Rezervacija</a>
         <a href="#kontakt" class="nav-link">Kontakt</a>
+        <button class="nav-link admin-nav" id="admin-open">Admin</button>
     </nav>
 </header>
-
-<!-- Skriveni elementi potrebni postojećem JavaScriptu -->
-<button id="admin-open" hidden type="button"></button>
 
 <main>
 
@@ -141,7 +139,6 @@
         </form>
     </section>
 
-    <!-- Admin panel ostaje skriven na javnoj stranici -->
     <section class="admin-section" id="admin-section" hidden>
 
         <div class="admin-container">
@@ -326,6 +323,14 @@
     </div>
 
 </footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+
+<script>
+    emailjs.init({
+        publicKey: "HakPBm1rddh3vK_jl"
+    });
+</script>
 
 <script src="script.js"></script>
 
