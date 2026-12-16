@@ -1,3 +1,4 @@
+
 const SUPABASE_URL = "https://wizicwluxolotwzyjcwm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_U1p9ES6z8Ked2rXWAtHFuw_xaAD5itg";
 
@@ -41,13 +42,11 @@ function setButton(button, text, disabled) {
 /* UČITAVANJE PODATAKA */
 
 async function loadSlots() {
-    let query = sb
+    const { data, error } = await sb
         .from("slots")
         .select("*")
         .order("slot_date")
         .order("slot_time");
-
-    const { data, error } = await query;
 
     if (error) {
         console.error("Greška pri učitavanju termina:", error);
@@ -225,17 +224,12 @@ if ($("booking-form")) {
             form.reset();
             await refreshData();
 
-            if (emailSent) {
-                showMessage(
-                    "booking-message",
-                    "Zahtjev je poslan! Jakov će potvrditi termin."
-                );
-            } else {
-                showMessage(
-                    "booking-message",
-                    "Zahtjev je spremljen. E-mail obavijest nije poslana."
-                );
-            }
+            showMessage(
+                "booking-message",
+                emailSent
+                    ? "Zahtjev je poslan! Jakov će potvrditi termin."
+                    : "Zahtjev je spremljen. E-mail obavijest nije poslana."
+            );
 
         } catch (error) {
             console.error("Greška rezervacije:", error);
@@ -257,21 +251,6 @@ if ($("booking-form")) {
 
 /* ADMIN PRIJAVA */
 
-function showAdminSection() {
-    const section = $("admin-section");
-
-    if (section) {
-        section.hidden = false;
-        section.scrollIntoView({ behavior: "smooth" });
-    }
-}
-
-if ($("admin-open")) {
-    $("admin-open").addEventListener("click", async () => {
-        window.location.href = "admin.html";
-    });
-}
-
 async function checkAdminSession() {
     const { data } = await sb.auth.getSession();
 
@@ -283,6 +262,7 @@ async function checkAdminSession() {
     const { data: allowed, error } = await sb.rpc("is_admin");
 
     if (error || !allowed) {
+        console.error("Provjera admin računa:", error);
         await sb.auth.signOut();
         isAdmin = false;
         return false;
@@ -290,6 +270,12 @@ async function checkAdminSession() {
 
     isAdmin = true;
     return true;
+}
+
+if ($("admin-open")) {
+    $("admin-open").addEventListener("click", () => {
+        window.location.href = "admin.html";
+    });
 }
 
 if ($("login-form")) {
@@ -307,27 +293,31 @@ if ($("login-form")) {
 
         setButton(button, "PRIJAVA...", true);
 
-        const { error } = await sb.auth.signInWithPassword({
-            email,
-            password
-        });
+        try {
+            const { error } = await sb.auth.signInWithPassword({
+                email,
+                password
+            });
 
-        if (error) {
+            if (error) throw error;
+
+            const validAdmin = await checkAdminSession();
+
+            if (!validAdmin) {
+                showMessage("login-error", "Ovaj račun nema administratorske ovlasti.");
+                return;
+            }
+
+            showMessage("login-error", "");
+            await openDashboard();
+
+        } catch (error) {
+            console.error("Greška prijave:", error);
             showMessage("login-error", "Pogrešan e-mail ili lozinka.");
+
+        } finally {
             setButton(button, "PRIJAVI SE", false);
-            return;
         }
-
-        const validAdmin = await checkAdminSession();
-
-        if (!validAdmin) {
-            showMessage("login-error", "Ovaj račun nema administratorske ovlasti.");
-            setButton(button, "PRIJAVI SE", false);
-            return;
-        }
-
-        showMessage("login-error", "");
-        await openDashboard();
     });
 }
 
@@ -358,36 +348,64 @@ if ($("slot-form")) {
     $("slot-form").addEventListener("submit", async function(event) {
         event.preventDefault();
 
+        if (!isAdmin) {
+            alert("Niste prijavljeni kao administrator.");
+            return;
+        }
+
         const date = $("slot-date").value;
         const time = $("slot-time").value;
 
-        if (!date || !time) return;
+        if (!date || !time) {
+            alert("Odaberite datum i vrijeme.");
+            return;
+        }
 
         const button = this.querySelector('button[type="submit"]');
         setButton(button, "SPREMANJE...", true);
 
-        const { error } = await sb
-            .from("slots")
-            .insert({
-                slot_date: date,
-                slot_time: time,
-                status: "free"
-            });
+        try {
+            const { data, error } = await sb
+                .from("slots")
+                .insert({
+                    slot_date: date,
+                    slot_time: time,
+                    status: "free"
+                })
+                .select();
 
-        if (error) {
-            alert(
-                error.code === "23505"
-                    ? "Ovaj termin već postoji."
-                    : "Greška pri dodavanju termina."
-            );
-        } else {
+            if (error) {
+                console.error("SUPABASE GREŠKA:", error);
+
+                alert(
+                    "Greška pri dodavanju termina.\n\n" +
+                    "Poruka: " + error.message +
+                    "\nKod: " + error.code +
+                    "\nDetalji: " + (error.details || "Nema detalja") +
+                    "\nSavjet: provjeri administratorske dozvole."
+                );
+
+                return;
+            }
+
+            console.log("Uspješno dodan termin:", data);
+
             this.reset();
             await refreshData();
-        }
 
-        setButton(button, "DODAJ TERMIN", false);
+            alert("Termin je uspješno dodan.");
+
+        } catch (error) {
+            console.error("Neočekivana greška:", error);
+            alert("Greška: " + error.message);
+
+        } finally {
+            setButton(button, "DODAJ TERMIN", false);
+        }
     });
 }
+
+/* BRISANJE TERMINA */
 
 async function deleteSlot(id) {
     const { error } = await sb
@@ -397,7 +415,8 @@ async function deleteSlot(id) {
         .eq("status", "free");
 
     if (error) {
-        alert("Termin nije moguće obrisati.");
+        console.error("Greška brisanja termina:", error);
+        alert("Termin nije moguće obrisati: " + error.message);
         return;
     }
 
@@ -413,7 +432,8 @@ async function updateBookingStatus(booking, bookingStatus, slotStatus) {
         .eq("id", booking.id);
 
     if (bookingError) {
-        alert("Greška pri promjeni rezervacije.");
+        console.error("Greška rezervacije:", bookingError);
+        alert("Greška pri promjeni rezervacije: " + bookingError.message);
         return;
     }
 
@@ -423,7 +443,8 @@ async function updateBookingStatus(booking, bookingStatus, slotStatus) {
         .eq("id", booking.slot_id);
 
     if (slotError) {
-        alert("Rezervacija je ažurirana, ali termin nije.");
+        console.error("Greška termina:", slotError);
+        alert("Rezervacija je ažurirana, ali termin nije: " + slotError.message);
     }
 
     await refreshData();
@@ -760,7 +781,12 @@ function renderAdmin() {
 /* POČETNO UČITAVANJE */
 
 async function initialize() {
-    const today = new Date().toLocaleDateString("en-CA");
+    const now = new Date();
+    const today = [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, "0"),
+        String(now.getDate()).padStart(2, "0")
+    ].join("-");
 
     if ($("slot-date")) $("slot-date").min = today;
 
