@@ -59,27 +59,34 @@
 
             <article class="service-card">
                 <div class="service-number">01</div>
-
                 <div class="service-info">
-                    <h3>Muško šišanje</h3>
-                    <p>Klasično muško šišanje<br>prema tvojoj želji.</p>
+                    <h3>Šišanje gore</h3>
+                    <p>Klasično šišanje<br>gornjeg dijela kose.</p>
                     <div class="price">5 €</div>
                     <div class="duration">◷ &nbsp; Okvirno 10–40 min</div>
                 </div>
-
                 <div class="service-silhouette silhouette-one"></div>
             </article>
 
             <article class="service-card">
                 <div class="service-number">02</div>
-
                 <div class="service-info">
                     <h3>Fade</h3>
                     <p>Precizan prijelaz i<br>uredno oblikovana frizura.</p>
                     <div class="price">5 €</div>
                     <div class="duration">◷ &nbsp; Okvirno 10–40 min</div>
                 </div>
+                <div class="service-silhouette silhouette-two"></div>
+            </article>
 
+            <article class="service-card">
+                <div class="service-number">03</div>
+                <div class="service-info">
+                    <h3>Gore + fade</h3>
+                    <p>Šišanje gornjeg dijela<br>uz precizan fade.</p>
+                    <div class="price">7 €</div>
+                    <div class="duration">◷ &nbsp; Okvirno 10–40 min</div>
+                </div>
                 <div class="service-silhouette silhouette-two"></div>
             </article>
 
@@ -112,8 +119,9 @@
 
                 <select id="service" required>
                     <option value="">Odaberi uslugu</option>
-                    <option value="Muško šišanje">Muško šišanje · 5 €</option>
+                    <option value="Šišanje gore">Šišanje gore · 5 €</option>
                     <option value="Fade">Fade · 5 €</option>
+                    <option value="Šišanje gore + fade">Šišanje gore + fade · 7 €</option>
                 </select>
 
                 <select id="date" required>
@@ -140,135 +148,20 @@
     </section>
 
     <section class="admin-section" id="admin-section" hidden>
-
         <div class="admin-container">
-
-            <div class="section-heading">
-                <div class="heading-line"></div>
-                <span>UPRAVLJANJE</span>
-                <div class="heading-line"></div>
-            </div>
-
             <h2>Admin panel</h2>
-
             <div id="admin-login" class="admin-box">
-
                 <h3>Prijava administratora</h3>
-
                 <form id="login-form">
-                    <input
-                        type="password"
-                        id="admin-pin"
-                        placeholder="Unesi PIN"
-                        required
-                    >
-
-                    <button class="gold-button" type="submit">
-                        PRIJAVI SE
-                    </button>
-
+                    <input type="email" id="admin-email"
+                        placeholder="E-mail administratora" required>
+                    <input type="password" id="admin-password"
+                        placeholder="Lozinka" required>
+                    <button class="gold-button" type="submit">PRIJAVI SE</button>
                     <p id="login-error" class="message"></p>
                 </form>
-
             </div>
-
-            <div id="admin-dashboard" hidden>
-
-                <div class="admin-top">
-                    <div>
-                        <div class="eyebrow">DOBRODOŠAO NATRAG</div>
-                        <h3>Pregled poslovanja</h3>
-                    </div>
-
-                    <button id="logout-button" class="outline-button">
-                        Odjava
-                    </button>
-                </div>
-
-                <div class="admin-stats">
-
-                    <div class="stat-card">
-                        <span id="total-revenue">0 €</span>
-                        <p>Ukupna zarada</p>
-                    </div>
-
-                    <div class="stat-card">
-                        <span id="monthly-revenue">0 €</span>
-                        <p>Zarada ovaj mjesec</p>
-                    </div>
-
-                    <div class="stat-card">
-                        <span id="completed-count">0</span>
-                        <p>Odrađena šišanja</p>
-                    </div>
-
-                    <div class="stat-card">
-                        <span id="pending-count">0</span>
-                        <p>Na čekanju</p>
-                    </div>
-
-                    <div class="stat-card">
-                        <span id="booked-count">0</span>
-                        <p>Potvrđeni termini</p>
-                    </div>
-
-                </div>
-
-                <div class="admin-box analytics-box">
-
-                    <h3>Analiza poslovanja</h3>
-
-                    <p class="analytics-subtitle">
-                        Pregled zarade u posljednjih 7 dana
-                    </p>
-
-                    <div id="revenue-chart" class="revenue-chart"></div>
-
-                    <div class="analytics-divider"></div>
-
-                    <h3>Popularnost usluga</h3>
-
-                    <div id="service-analytics"></div>
-
-                </div>
-
-                <div class="admin-box">
-
-                    <h3>Dodaj slobodan termin</h3>
-
-                    <form id="slot-form" class="admin-form">
-
-                        <input type="date" id="slot-date" required>
-
-                        <input type="time" id="slot-time" required>
-
-                        <button class="gold-button" type="submit">
-                            DODAJ TERMIN
-                        </button>
-
-                    </form>
-
-                </div>
-
-                <div class="admin-box">
-                    <h3>Termini</h3>
-                    <div id="slots-list" class="admin-list"></div>
-                </div>
-
-                <div class="admin-box">
-                    <h3>Zahtjevi za rezervaciju</h3>
-                    <div id="requests-list" class="admin-list"></div>
-                </div>
-
-                <div class="admin-box">
-                    <h3>Rezervacije i odrađena šišanja</h3>
-                    <div id="confirmed-list" class="admin-list"></div>
-                </div>
-
-            </div>
-
         </div>
-
     </section>
 
 </main>
@@ -278,30 +171,23 @@
     <div class="footer-main">
 
         <div class="footer-column">
-
             <span class="footer-icon">●</span>
-
             <div>
                 <div class="eyebrow">POSJETI NAS</div>
                 <h3>Jakov BarberShop</h3>
-
                 <p>
                     Ulica hrvatskih branitelja 42<br>
                     Kutjevo, Hrvatska
                 </p>
             </div>
-
         </div>
 
         <div class="footer-column">
-
             <span class="footer-icon">◷</span>
-
             <div>
                 <p>Radno vrijeme</p>
                 <p>Prema dogovoru.</p>
             </div>
-
         </div>
 
         <div class="footer-brand">
@@ -311,19 +197,13 @@
     </div>
 
     <div class="footer-bottom">
-
-        <span>
-            © 2026 Jakov BarberShop. Sva prava pridržana.
-        </span>
-
-        <span class="social-links">
-            Instagram &nbsp; TikTok
-        </span>
-
+        <span>© 2026 Jakov BarberShop. Sva prava pridržana.</span>
+        <span class="social-links">Instagram &nbsp; TikTok</span>
     </div>
 
 </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 
 <script>
