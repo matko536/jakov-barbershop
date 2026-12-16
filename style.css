@@ -1,166 +1,790 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap');
 
-:root {
-    --paper: #eee9df;
-    --paper-deep: #e4ddd0;
-    --ink: #211f1b;
-    --ink-soft: #34312b;
-    --muted: #777166;
-    --line: #c9c0b1;
-    --accent: #9a7040;
-    --accent-dark: #76532d;
-    --white: #faf8f3;
+const SUPABASE_URL = "https://wizicwluxolotwzyjcwm.supabase.co";
+const SUPABASE_KEY = "sb_publishable_U1p9ES6z8Ked2rXWAtHFuw_xaAD5itg";
+
+const EMAIL_SERVICE = "service_f3350qr";
+const EMAIL_TEMPLATE = "template_1shdhxc";
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = (id) => document.getElementById(id);
+
+let slots = [];
+let bookings = [];
+let isAdmin = false;
+let refreshTimer = null;
+
+const prices = {
+    "Šišanje gore": 5,
+    "Fade": 5,
+    "Šišanje gore + fade": 7
+};
+
+function formatDate(date) {
+    return new Date(date + "T00:00:00").toLocaleDateString("hr-HR");
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; scroll-padding-top: 88px; }
-body { background: var(--paper); color: var(--ink); font-family: "DM Sans", sans-serif; }
-a { color: inherit; text-decoration: none; }
-button, input, select { font: inherit; }
-button { cursor: pointer; }
-[hidden] { display: none !important; }
-
-.navbar {
-    position: absolute; z-index: 20; top: 0; left: 0; width: 100%; min-height: 76px;
-    padding: 0 6%; display: flex; align-items: center; justify-content: space-between;
-    background: rgba(25, 24, 21, .94); color: var(--white); border-bottom: 1px solid rgba(255,255,255,.12);
+function formatTime(time) {
+    return String(time).slice(0, 5);
 }
-.logo, .footer-brand { font-family: "DM Serif Display", serif; font-size: 30px; letter-spacing: 1px; }
-.logo span, .footer-brand span { color: #b68b58; }
-.navbar nav { display: flex; align-items: center; gap: 5px; }
-.nav-link { padding: 11px 14px; border: 0; border-bottom: 1px solid transparent; background: transparent; color: #e9e3d8; font-size: 12px; font-weight: 600; transition: color .18s, border-color .18s; }
-.nav-link:hover, .nav-link.active { color: #d3ae7d; border-bottom-color: #b68b58; }
 
-.hero {
-    min-height: 650px; height: min(760px, 88vh); position: relative; display: flex; align-items: center; overflow: hidden;
-    background: linear-gradient(90deg, rgba(20,19,17,.94) 0%, rgba(20,19,17,.78) 42%, rgba(20,19,17,.14) 100%), url("jakov-barber.jpg") center 36% / cover no-repeat;
-    color: var(--white);
+function showMessage(id, message) {
+    const element = $(id);
+    if (element) element.textContent = message;
 }
-.hero-content { width: min(1180px, 88%); margin: 70px auto 0; position: relative; z-index: 1; }
-.eyebrow, .section-kicker { color: #c49a66; font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
-.hero h1 { max-width: 720px; margin: 26px 0 20px; font: 400 clamp(48px, 7vw, 88px)/.99 "DM Serif Display", serif; letter-spacing: -.8px; }
-.hero h1 em { color: #d4b28a; font-weight: 400; }
-.hero p { margin-bottom: 30px; color: #e0dbd2; font-size: 16px; line-height: 1.8; }
-.gold-button { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; padding: 0 24px; border: 1px solid #c5a176; border-radius: 2px; background: #b18a5c; color: #201b15; font-size: 11px; font-weight: 700; letter-spacing: 1px; transition: background .2s, color .2s; }
-.gold-button:hover { background: #d0ad82; }
 
-.section { width: min(1120px, 88%); margin: auto; }
-.services { padding: 92px 0 100px; }
-.section-kicker { color: var(--accent); margin-bottom: 12px; }
-.services h2, .admin-container > h2 { font: 400 clamp(38px, 5vw, 54px)/1.05 "DM Serif Display", serif; letter-spacing: -.5px; }
-.service-grid { display: grid; grid-template-columns: 1.08fr .92fr; gap: 0; margin-top: 42px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.service-card { position: relative; min-height: 230px; display: grid; grid-template-columns: 62px 1fr; gap: 18px; padding: 34px 32px 32px 4px; background: transparent; border: 0; border-radius: 0; }
-.service-card + .service-card { border-left: 1px solid var(--line); padding-left: 34px; }
-.service-number { color: var(--accent); font: 400 28px/1 "DM Serif Display", serif; }
-.service-info h3 { margin: 0 0 11px; font: 400 29px/1.1 "DM Serif Display", serif; }
-.service-info p { max-width: 310px; color: var(--muted); font-size: 14px; line-height: 1.65; }
-.price { margin-top: 20px; color: var(--ink); font: 400 34px/1 "DM Serif Display", serif; }
-.duration { margin-top: 7px; color: var(--muted); font-size: 11px; letter-spacing: .3px; }
-
-.booking-section { width: min(1180px, 100%); margin: 0 auto 92px; padding: 66px 7%; display: grid; grid-template-columns: .8fr 1.2fr; gap: 9%; align-items: start; background: var(--ink); color: var(--white); }
-.booking-copy { max-width: 330px; }
-.booking-intro .section-kicker { color: #c49a66; }
-.booking-intro h2 { margin: 14px 0; font: 400 clamp(36px, 4vw, 49px)/1.04 "DM Serif Display", serif; }
-.booking-intro p { color: #c5beb2; font-size: 13px; line-height: 1.8; }
-.booking-price { display: inline-block; margin-top: 25px; padding-top: 14px; border-top: 1px solid #6b6255; color: #d5b68f; font: 400 22px "DM Serif Display", serif; }
-.booking-form { display: flex; flex-direction: column; gap: 12px; }
-.form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.form-row:nth-child(2) { grid-template-columns: 1fr 1fr 1fr; }
-input, select { width: 100%; min-width: 0; height: 48px; padding: 0 13px; border: 1px solid #5b554c; border-radius: 0; outline: none; background: #2b2924; color: var(--white); font-size: 12px; }
-input:focus, select:focus { border-color: #c49a66; }
-input::placeholder, select:invalid { color: #bdb5a8; }
-select option { background: #2b2924; color: white; }
-.submit-button { width: 100%; margin-top: 3px; }
-.booking-note { color: #c5beb2; font-size: 11px; line-height: 1.6; text-align: left; }
-.message { margin-top: 5px; color: #d5b68f; font-size: 12px; }
-
-footer { background: #ded7ca; border-top: 1px solid var(--line); }
-.footer-main { width: min(1120px, 88%); min-height: 190px; margin: auto; display: grid; grid-template-columns: 1.2fr .8fr .7fr; align-items: center; gap: 35px; }
-.footer-column { display: flex; align-items: flex-start; gap: 16px; padding: 12px 0; }
-.footer-column .eyebrow { color: var(--accent); }
-.footer-column h3 { margin: 8px 0 7px; font: 400 25px "DM Serif Display", serif; }
-.footer-column p { color: #625d54; font-size: 12px; line-height: 1.8; }
-.footer-brand { color: var(--ink); text-align: right; font-size: 52px; }
-.footer-bottom { min-height: 52px; padding: 0 6%; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #c9c0b1; color: #70695e; font-size: 10px; }
-
-/* Admin */
-.admin-section { padding: 70px 0 85px; background: #e6dfd3; border-top: 1px solid var(--line); }
-.admin-container { width: min(1050px, 90%); margin: auto; }
-.admin-container > .section-heading { display: none; }
-.admin-container > h2 { margin-bottom: 28px; }
-.admin-box { margin: 18px 0; padding: 25px; background: #f3efe7; border: 1px solid #d0c7b9; border-radius: 2px; }
-.admin-box h3, .admin-top h3 { margin-bottom: 15px; font: 400 24px "DM Serif Display", serif; }
-.admin-box form { display: flex; flex-wrap: wrap; gap: 10px; }
-.admin-box form input { flex: 1; background: #fffdf8; color: var(--ink); border-color: #d0c7b9; }
-.admin-box form input::placeholder { color: #81796d; }
-.admin-top { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin: 25px 0; }
-.admin-top .eyebrow { color: var(--accent); }
-.outline-button, .admin-item button { min-height: 38px; padding: 0 13px; border: 1px solid #a68a67; border-radius: 2px; background: transparent; color: var(--ink); font-size: 11px; font-weight: 700; }
-.outline-button:hover, .admin-item button:hover { background: #e5d7c3; }
-.admin-stats { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 10px; }
-.stat-card { min-width: 0; padding: 19px 13px; background: #f3efe7; border: 1px solid #d0c7b9; border-radius: 2px; }
-.stat-card span { display: block; color: var(--accent-dark); font: 400 clamp(22px,3vw,31px) "DM Serif Display",serif; }
-.stat-card p { margin-top: 6px; color: var(--muted); font-size: 10px; }
-.analytics-subtitle { margin: -5px 0 18px; color: var(--muted); font-size: 12px; }
-.analytics-divider { height: 1px; margin: 25px 0; background: var(--line); }
-.admin-list { display: flex; flex-direction: column; gap: 9px; }
-.admin-item { display: flex; justify-content: space-between; align-items: center; gap: 15px; padding: 14px 0; border-bottom: 1px solid #d8d0c4; }
-.admin-item:last-child { border-bottom: 0; }
-.admin-item strong { font-size: 13px; }
-.admin-item p, .empty-message { margin-top: 5px; color: var(--muted); font-size: 11px; line-height: 1.6; }
-.admin-actions { display: flex; flex-wrap: wrap; gap: 7px; }
-.revenue-chart { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 12px; align-items: end; min-height: 190px; padding-top: 10px; }
-.chart-day { height: 175px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 7px; }
-.chart-value, .chart-label { color: var(--muted); font-size: 10px; }
-.chart-bar-area { width: 100%; height: 130px; display: flex; align-items: flex-end; justify-content: center; }
-.chart-bar { width: min(34px,70%); min-height: 3px; background: #9a7040; }
-.service-analytic { margin: 13px 0; }
-.service-analytic-top { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 7px; font-size: 11px; }
-.service-analytic-top span:last-child { color: var(--muted); }
-.service-progress { height: 5px; background: #ded7ca; }
-.service-progress-fill { height: 100%; background: #9a7040; }
-
-@media (max-width: 800px) {
-    .navbar { min-height: 70px; padding: 0 4%; }
-    .logo { font-size: 25px; }
-    .navbar nav { gap: 0; }
-    .nav-link { padding: 10px 8px; font-size: 10px; }
-    .hero { min-height: 610px; height: 82vh; background-position: 62% center; }
-    .hero-content { width: 90%; margin-top: 80px; }
-    .hero h1 { font-size: clamp(44px, 9vw, 66px); }
-    .services { padding: 65px 0 72px; }
-    .service-grid { grid-template-columns: 1fr; }
-    .service-card { min-height: 190px; padding: 27px 5px; }
-    .service-card + .service-card { border-left: 0; border-top: 1px solid var(--line); padding-left: 5px; }
-    .booking-section { width: 100%; margin-bottom: 65px; padding: 48px 6%; grid-template-columns: 1fr; gap: 35px; }
-    .booking-copy { max-width: 480px; }
-    .footer-main { width: 88%; padding: 30px 0; grid-template-columns: 1fr 1fr; gap: 15px; }
-    .footer-brand { grid-column: 1 / -1; text-align: left; font-size: 42px; }
-    .admin-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+function setButton(button, text, disabled) {
+    if (!button) return;
+    button.textContent = text;
+    button.disabled = disabled;
 }
-@media (max-width: 520px) {
-    html { scroll-padding-top: 75px; }
-    .navbar { position: absolute; align-items: center; min-height: 76px; padding: 8px 4%; flex-direction: column; justify-content: center; gap: 2px; }
-    .logo { font-size: 22px; line-height: 1; }
-    .navbar nav { width: 100%; justify-content: center; flex-wrap: nowrap; }
-    .nav-link { flex: 1; padding: 8px 3px; font-size: 9px; white-space: nowrap; }
-    .hero { min-height: 610px; height: 88vh; background-position: 64% center; }
-    .hero-content { margin-top: 105px; }
-    .hero h1 { margin: 22px 0 17px; font-size: clamp(42px, 11vw, 58px); }
-    .hero p { font-size: 14px; }
-    .section { width: 88%; }
-    .services h2 { font-size: 42px; }
-    .service-card { grid-template-columns: 42px 1fr; gap: 12px; }
-    .service-info h3 { font-size: 25px; }
-    .form-row, .form-row:nth-child(2) { grid-template-columns: 1fr; }
-    .booking-section { padding: 42px 6%; }
-    .footer-main { grid-template-columns: 1fr; }
-    .footer-brand { grid-column: auto; }
-    .footer-bottom { padding: 14px 6%; align-items: flex-start; gap: 10px; flex-direction: column; }
-    .admin-container { width: 92%; }
-    .admin-box { padding: 17px; }
-    .admin-item { align-items: flex-start; flex-direction: column; }
-    .admin-actions { width: 100%; }
-    .admin-actions button { flex: 1; }
-    .revenue-chart { gap: 5px; }
+
+/* UČITAVANJE PODATAKA */
+
+async function loadSlots() {
+    let query = sb
+        .from("slots")
+        .select("*")
+        .order("slot_date")
+        .order("slot_time");
+
+    const { data, error } = await query;
+
+    if (error) {
+        console.error("Greška pri učitavanju termina:", error);
+        return;
+    }
+
+    slots = data || [];
+    renderBookingDates();
+
+    if (isAdmin) renderAdmin();
 }
+
+async function loadBookings() {
+    if (!isAdmin) return;
+
+    const { data, error } = await sb
+        .from("bookings")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        console.error("Greška pri učitavanju rezervacija:", error);
+        return;
+    }
+
+    bookings = data || [];
+    renderAdmin();
+}
+
+async function refreshData() {
+    await loadSlots();
+
+    if (isAdmin) {
+        await loadBookings();
+    }
+}
+
+/* JAVNI ODABIR TERMINA */
+
+function renderBookingDates() {
+    const dateSelect = $("date");
+    if (!dateSelect) return;
+
+    const selectedDate = dateSelect.value;
+
+    dateSelect.innerHTML = '<option value="">Odaberi datum</option>';
+
+    const freeSlots = slots
+        .filter(slot => slot.status === "free")
+        .sort((a, b) =>
+            (a.slot_date + a.slot_time).localeCompare(
+                b.slot_date + b.slot_time
+            )
+        );
+
+    const dates = [...new Set(freeSlots.map(slot => slot.slot_date))];
+
+    dates.forEach(date => {
+        const option = document.createElement("option");
+        option.value = date;
+        option.textContent = formatDate(date);
+        dateSelect.appendChild(option);
+    });
+
+    if (dates.includes(selectedDate)) {
+        dateSelect.value = selectedDate;
+    }
+
+    renderBookingTimes();
+}
+
+function renderBookingTimes() {
+    const dateSelect = $("date");
+    const timeSelect = $("time");
+
+    if (!dateSelect || !timeSelect) return;
+
+    const selectedTime = timeSelect.value;
+    const date = dateSelect.value;
+
+    timeSelect.innerHTML = '<option value="">Odaberi vrijeme</option>';
+
+    slots
+        .filter(slot =>
+            slot.slot_date === date &&
+            slot.status === "free"
+        )
+        .sort((a, b) => a.slot_time.localeCompare(b.slot_time))
+        .forEach(slot => {
+            const option = document.createElement("option");
+            option.value = formatTime(slot.slot_time);
+            option.textContent = formatTime(slot.slot_time);
+            timeSelect.appendChild(option);
+        });
+
+    if ([...timeSelect.options].some(option => option.value === selectedTime)) {
+        timeSelect.value = selectedTime;
+    }
+}
+
+if ($("date")) {
+    $("date").addEventListener("change", renderBookingTimes);
+}
+
+/* SLANJE REZERVACIJE */
+
+if ($("booking-form")) {
+    $("booking-form").addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        const form = this;
+        const button = form.querySelector('button[type="submit"]');
+
+        const name = $("client-name")?.value.trim();
+        const phone = $("client-phone")?.value.trim();
+        const service = $("service")?.value;
+        const date = $("date")?.value;
+        const time = $("time")?.value;
+
+        if (!name || !phone || !service || !date || !time) {
+            showMessage("booking-message", "Popuni sva polja.");
+            return;
+        }
+
+        const slot = slots.find(item =>
+            item.slot_date === date &&
+            formatTime(item.slot_time) === time &&
+            item.status === "free"
+        );
+
+        if (!slot) {
+            showMessage(
+                "booking-message",
+                "Termin više nije slobodan. Odaberi drugi."
+            );
+            await refreshData();
+            return;
+        }
+
+        setButton(button, "SLANJE U TIJEKU...", true);
+
+        try {
+            const { error } = await sb.rpc("create_booking", {
+                p_slot_id: slot.id,
+                p_name: name,
+                p_phone: phone,
+                p_service: service
+            });
+
+            if (error) throw error;
+
+            let emailSent = true;
+
+            if (typeof emailjs !== "undefined") {
+                try {
+                    await emailjs.send(
+                        EMAIL_SERVICE,
+                        EMAIL_TEMPLATE,
+                        {
+                            name,
+                            phone,
+                            service,
+                            date: formatDate(date),
+                            time
+                        }
+                    );
+                } catch (emailError) {
+                    emailSent = false;
+                    console.error("EmailJS greška:", emailError);
+                }
+            } else {
+                emailSent = false;
+            }
+
+            form.reset();
+            await refreshData();
+
+            if (emailSent) {
+                showMessage(
+                    "booking-message",
+                    "Zahtjev je poslan! Jakov će potvrditi termin."
+                );
+            } else {
+                showMessage(
+                    "booking-message",
+                    "Zahtjev je spremljen. E-mail obavijest nije poslana."
+                );
+            }
+
+        } catch (error) {
+            console.error("Greška rezervacije:", error);
+
+            showMessage(
+                "booking-message",
+                error.message?.includes("više nije slobodan")
+                    ? "Termin je upravo zauzet. Odaberi drugi."
+                    : "Slanje nije uspjelo. Pokušaj ponovno."
+            );
+
+            await refreshData();
+
+        } finally {
+            setButton(button, "POŠALJI ZAHTJEV", false);
+        }
+    });
+}
+
+/* ADMIN PRIJAVA */
+
+function showAdminSection() {
+    const section = $("admin-section");
+
+    if (section) {
+        section.hidden = false;
+        section.scrollIntoView({ behavior: "smooth" });
+    }
+}
+
+if ($("admin-open")) {
+    $("admin-open").addEventListener("click", async () => {
+        window.location.href = "admin.html";
+    });
+}
+
+async function checkAdminSession() {
+    const { data } = await sb.auth.getSession();
+
+    if (!data.session) {
+        isAdmin = false;
+        return false;
+    }
+
+    const { data: allowed, error } = await sb.rpc("is_admin");
+
+    if (error || !allowed) {
+        await sb.auth.signOut();
+        isAdmin = false;
+        return false;
+    }
+
+    isAdmin = true;
+    return true;
+}
+
+if ($("login-form")) {
+    $("login-form").addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        const email = $("admin-email")?.value.trim();
+        const password = $("admin-password")?.value;
+        const button = this.querySelector('button[type="submit"]');
+
+        if (!email || !password) {
+            showMessage("login-error", "Upiši e-mail i lozinku.");
+            return;
+        }
+
+        setButton(button, "PRIJAVA...", true);
+
+        const { error } = await sb.auth.signInWithPassword({
+            email,
+            password
+        });
+
+        if (error) {
+            showMessage("login-error", "Pogrešan e-mail ili lozinka.");
+            setButton(button, "PRIJAVI SE", false);
+            return;
+        }
+
+        const validAdmin = await checkAdminSession();
+
+        if (!validAdmin) {
+            showMessage("login-error", "Ovaj račun nema administratorske ovlasti.");
+            setButton(button, "PRIJAVI SE", false);
+            return;
+        }
+
+        showMessage("login-error", "");
+        await openDashboard();
+    });
+}
+
+async function openDashboard() {
+    isAdmin = true;
+
+    if ($("admin-login")) $("admin-login").hidden = true;
+    if ($("admin-dashboard")) $("admin-dashboard").hidden = false;
+
+    await refreshData();
+}
+
+if ($("logout-button")) {
+    $("logout-button").addEventListener("click", async () => {
+        await sb.auth.signOut();
+
+        isAdmin = false;
+        bookings = [];
+
+        if ($("admin-dashboard")) $("admin-dashboard").hidden = true;
+        if ($("admin-login")) $("admin-login").hidden = false;
+    });
+}
+
+/* DODAVANJE TERMINA */
+
+if ($("slot-form")) {
+    $("slot-form").addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        const date = $("slot-date").value;
+        const time = $("slot-time").value;
+
+        if (!date || !time) return;
+
+        const button = this.querySelector('button[type="submit"]');
+        setButton(button, "SPREMANJE...", true);
+
+        const { error } = await sb
+            .from("slots")
+            .insert({
+                slot_date: date,
+                slot_time: time,
+                status: "free"
+            });
+
+        if (error) {
+            alert(
+                error.code === "23505"
+                    ? "Ovaj termin već postoji."
+                    : "Greška pri dodavanju termina."
+            );
+        } else {
+            this.reset();
+            await refreshData();
+        }
+
+        setButton(button, "DODAJ TERMIN", false);
+    });
+}
+
+async function deleteSlot(id) {
+    const { error } = await sb
+        .from("slots")
+        .delete()
+        .eq("id", id)
+        .eq("status", "free");
+
+    if (error) {
+        alert("Termin nije moguće obrisati.");
+        return;
+    }
+
+    await refreshData();
+}
+
+/* ZAHTJEVI I REZERVACIJE */
+
+async function updateBookingStatus(booking, bookingStatus, slotStatus) {
+    const { error: bookingError } = await sb
+        .from("bookings")
+        .update({ status: bookingStatus })
+        .eq("id", booking.id);
+
+    if (bookingError) {
+        alert("Greška pri promjeni rezervacije.");
+        return;
+    }
+
+    const { error: slotError } = await sb
+        .from("slots")
+        .update({ status: slotStatus })
+        .eq("id", booking.slot_id);
+
+    if (slotError) {
+        alert("Rezervacija je ažurirana, ali termin nije.");
+    }
+
+    await refreshData();
+}
+
+async function confirmRequest(id) {
+    const booking = bookings.find(item => item.id === id);
+    if (!booking || booking.status !== "pending") return;
+
+    await updateBookingStatus(booking, "confirmed", "booked");
+}
+
+async function rejectRequest(id) {
+    const booking = bookings.find(item => item.id === id);
+    if (!booking || booking.status !== "pending") return;
+
+    await updateBookingStatus(booking, "rejected", "free");
+}
+
+async function cancelBooking(id) {
+    const booking = bookings.find(item => item.id === id);
+    if (!booking || booking.status !== "confirmed") return;
+
+    await updateBookingStatus(booking, "cancelled", "free");
+}
+
+async function markCompleted(id) {
+    const booking = bookings.find(item => item.id === id);
+    if (!booking || booking.status !== "confirmed") return;
+
+    await updateBookingStatus(booking, "completed", "completed");
+}
+
+/* ADMIN PRIKAZ */
+
+function createAdminItem(titleText, infoText, statusText) {
+    const item = document.createElement("div");
+    item.className = "admin-item";
+
+    const details = document.createElement("div");
+
+    const title = document.createElement("strong");
+    title.textContent = titleText;
+
+    const info = document.createElement("p");
+    info.textContent = infoText;
+
+    details.append(title, info);
+
+    if (statusText) {
+        const status = document.createElement("p");
+        status.textContent = statusText;
+        details.appendChild(status);
+    }
+
+    item.appendChild(details);
+
+    return { item, details };
+}
+
+function addAction(container, label, callback) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.addEventListener("click", callback);
+    container.appendChild(button);
+}
+
+function renderSlots() {
+    const container = $("slots-list");
+    if (!container) return;
+
+    container.innerHTML = "";
+
+    if (!slots.length) {
+        container.innerHTML = '<p class="empty-message">Još nema termina.</p>';
+        return;
+    }
+
+    slots.forEach(slot => {
+        const statusText = {
+            free: "Slobodan",
+            pending: "Na čekanju",
+            booked: "Rezerviran",
+            completed: "Odrađeno"
+        }[slot.status] || slot.status;
+
+        const { item } = createAdminItem(
+            `${formatDate(slot.slot_date)} · ${formatTime(slot.slot_time)}`,
+            statusText
+        );
+
+        if (slot.status === "free") {
+            const actions = document.createElement("div");
+            actions.className = "admin-actions";
+
+            addAction(actions, "Obriši", () => deleteSlot(slot.id));
+            item.appendChild(actions);
+        }
+
+        container.appendChild(item);
+    });
+}
+
+function renderRequests() {
+    const container = $("requests-list");
+    if (!container) return;
+
+    container.innerHTML = "";
+
+    const pending = bookings.filter(item => item.status === "pending");
+
+    if (!pending.length) {
+        container.innerHTML = '<p class="empty-message">Nema novih zahtjeva.</p>';
+        return;
+    }
+
+    pending.forEach(booking => {
+        const slot = slots.find(item => item.id === booking.slot_id);
+
+        const info = slot
+            ? `${booking.service} · ${formatDate(slot.slot_date)} · ${formatTime(slot.slot_time)} · ${booking.phone}`
+            : `${booking.service} · ${booking.phone}`;
+
+        const { item } = createAdminItem(booking.name, info);
+
+        const actions = document.createElement("div");
+        actions.className = "admin-actions";
+
+        addAction(actions, "Potvrdi", () => confirmRequest(booking.id));
+        addAction(actions, "Odbij", () => rejectRequest(booking.id));
+
+        item.appendChild(actions);
+        container.appendChild(item);
+    });
+}
+
+function renderConfirmed() {
+    const container = $("confirmed-list");
+    if (!container) return;
+
+    container.innerHTML = "";
+
+    const list = bookings.filter(item =>
+        ["confirmed", "completed"].includes(item.status)
+    );
+
+    if (!list.length) {
+        container.innerHTML = '<p class="empty-message">Još nema rezervacija.</p>';
+        return;
+    }
+
+    list.forEach(booking => {
+        const slot = slots.find(item => item.id === booking.slot_id);
+
+        const info = slot
+            ? `${booking.service} · ${formatDate(slot.slot_date)} · ${formatTime(slot.slot_time)} · ${booking.phone}`
+            : `${booking.service} · ${booking.phone}`;
+
+        const status = booking.status === "completed"
+            ? "Odrađeno"
+            : "Potvrđeno · Čeka se šišanje";
+
+        const { item } = createAdminItem(booking.name, info, status);
+
+        const actions = document.createElement("div");
+        actions.className = "admin-actions";
+
+        if (booking.status === "confirmed") {
+            addAction(actions, "Označi kao odrađeno", () =>
+                markCompleted(booking.id)
+            );
+
+            addAction(actions, "Otkaži", () =>
+                cancelBooking(booking.id)
+            );
+        }
+
+        item.appendChild(actions);
+        container.appendChild(item);
+    });
+}
+
+/* STATISTIKA */
+
+function getCompletedBookings() {
+    return bookings.filter(item => item.status === "completed");
+}
+
+function getRevenue(list) {
+    return list.reduce((total, item) => {
+        return total + (prices[item.service] || 0);
+    }, 0);
+}
+
+function renderStats() {
+    const completed = getCompletedBookings();
+    const now = new Date();
+
+    const monthly = completed.filter(item => {
+        const slot = slots.find(s => s.id === item.slot_id);
+        if (!slot) return false;
+
+        const date = new Date(slot.slot_date + "T12:00:00");
+
+        return date.getMonth() === now.getMonth() &&
+            date.getFullYear() === now.getFullYear();
+    });
+
+    if ($("total-revenue")) {
+        $("total-revenue").textContent = getRevenue(completed) + " €";
+    }
+
+    if ($("monthly-revenue")) {
+        $("monthly-revenue").textContent = getRevenue(monthly) + " €";
+    }
+
+    if ($("completed-count")) {
+        $("completed-count").textContent = completed.length;
+    }
+
+    if ($("pending-count")) {
+        $("pending-count").textContent =
+            bookings.filter(item => item.status === "pending").length;
+    }
+
+    if ($("booked-count")) {
+        $("booked-count").textContent =
+            bookings.filter(item => item.status === "confirmed").length;
+    }
+}
+
+function renderAnalytics() {
+    const chart = $("revenue-chart");
+    const serviceContainer = $("service-analytics");
+
+    if (!chart || !serviceContainer) return;
+
+    chart.innerHTML = "";
+    serviceContainer.innerHTML = "";
+
+    const completed = getCompletedBookings();
+    const today = new Date();
+    const days = [];
+
+    for (let i = 6; i >= 0; i--) {
+        const date = new Date(today);
+        date.setDate(today.getDate() - i);
+
+        const key = [
+            date.getFullYear(),
+            String(date.getMonth() + 1).padStart(2, "0"),
+            String(date.getDate()).padStart(2, "0")
+        ].join("-");
+
+        const dayBookings = completed.filter(booking => {
+            const slot = slots.find(s => s.id === booking.slot_id);
+            return slot && slot.slot_date === key;
+        });
+
+        days.push({
+            label: date.toLocaleDateString("hr-HR", { weekday: "short" }),
+            revenue: getRevenue(dayBookings)
+        });
+    }
+
+    const maxRevenue = Math.max(...days.map(day => day.revenue), 7);
+
+    days.forEach(day => {
+        const column = document.createElement("div");
+        column.className = "chart-day";
+
+        const value = document.createElement("span");
+        value.className = "chart-value";
+        value.textContent = day.revenue + " €";
+
+        const area = document.createElement("div");
+        area.className = "chart-bar-area";
+
+        const bar = document.createElement("div");
+        bar.className = "chart-bar";
+        bar.style.height = Math.max(4, day.revenue / maxRevenue * 130) + "px";
+
+        const label = document.createElement("span");
+        label.className = "chart-label";
+        label.textContent = day.label;
+
+        area.appendChild(bar);
+        column.append(value, area, label);
+        chart.appendChild(column);
+    });
+
+    Object.entries(prices).forEach(([service, price]) => {
+        const count = completed.filter(item => item.service === service).length;
+        const percentage = completed.length ? count / completed.length * 100 : 0;
+
+        const row = document.createElement("div");
+        row.className = "service-analytic";
+
+        const top = document.createElement("div");
+        top.className = "service-analytic-top";
+
+        const name = document.createElement("span");
+        name.textContent = service;
+
+        const number = document.createElement("span");
+        number.textContent = `${count} odrađenih · ${price} €`;
+
+        top.append(name, number);
+
+        const progress = document.createElement("div");
+        progress.className = "service-progress";
+
+        const fill = document.createElement("div");
+        fill.className = "service-progress-fill";
+        fill.style.width = percentage + "%";
+
+        progress.appendChild(fill);
+        row.append(top, progress);
+        serviceContainer.appendChild(row);
+    });
+}
+
+function renderAdmin() {
+    if (!isAdmin) return;
+
+    renderSlots();
+    renderRequests();
+    renderConfirmed();
+    renderStats();
+    renderAnalytics();
+}
+
+/* POČETNO UČITAVANJE */
+
+async function initialize() {
+    const today = new Date().toLocaleDateString("en-CA");
+
+    if ($("slot-date")) $("slot-date").min = today;
+
+    await loadSlots();
+
+    const adminPage = Boolean($("admin-login") || $("admin-dashboard"));
+
+    if (adminPage) {
+        const validAdmin = await checkAdminSession();
+
+        if (validAdmin) {
+            await openDashboard();
+        } else {
+            if ($("admin-login")) $("admin-login").hidden = false;
+            if ($("admin-dashboard")) $("admin-dashboard").hidden = true;
+        }
+    }
+
+    if (refreshTimer) clearInterval(refreshTimer);
+
+    refreshTimer = setInterval(async () => {
+        await refreshData();
+    }, 10000);
+}
+
+initialize();
