@@ -58,7 +58,6 @@
 
 <body>
 
-<!-- Skriveni elementi koje koristi postojeći script.js -->
 <button id="admin-open" hidden type="button"></button>
 
 <form id="booking-form" hidden>
@@ -87,15 +86,20 @@
         <h2>Admin panel</h2>
 
         <div id="admin-login" class="admin-box">
-
             <h3>Prijava administratora</h3>
 
             <form id="login-form">
+                <input
+                    type="email"
+                    id="admin-email"
+                    placeholder="E-mail administratora"
+                    required
+                >
 
                 <input
                     type="password"
-                    id="admin-pin"
-                    placeholder="Unesi PIN"
+                    id="admin-password"
+                    placeholder="Lozinka"
                     required
                 >
 
@@ -104,15 +108,12 @@
                 </button>
 
                 <p id="login-error" class="message"></p>
-
             </form>
-
         </div>
 
         <div id="admin-dashboard" hidden>
 
             <div class="admin-top">
-
                 <div>
                     <div class="eyebrow">DOBRODOŠAO NATRAG</div>
                     <h3>Pregled poslovanja</h3>
@@ -121,11 +122,9 @@
                 <button id="logout-button" class="outline-button">
                     Odjava
                 </button>
-
             </div>
 
             <div class="admin-stats">
-
                 <div class="stat-card">
                     <span id="total-revenue">0 €</span>
                     <p>Ukupna zarada</p>
@@ -150,13 +149,10 @@
                     <span id="booked-count">0</span>
                     <p>Potvrđeni termini</p>
                 </div>
-
             </div>
 
             <div class="admin-box analytics-box">
-
                 <h3>Analiza poslovanja</h3>
-
                 <p class="analytics-subtitle">
                     Pregled zarade u posljednjih 7 dana
                 </p>
@@ -166,27 +162,20 @@
                 <div class="analytics-divider"></div>
 
                 <h3>Popularnost usluga</h3>
-
                 <div id="service-analytics"></div>
-
             </div>
 
             <div class="admin-box">
-
                 <h3>Dodaj slobodan termin</h3>
 
                 <form id="slot-form" class="admin-form">
-
                     <input type="date" id="slot-date" required>
-
                     <input type="time" id="slot-time" required>
 
                     <button class="gold-button" type="submit">
                         DODAJ TERMIN
                     </button>
-
                 </form>
-
             </div>
 
             <div class="admin-box">
@@ -205,11 +194,10 @@
             </div>
 
         </div>
-
     </div>
-
 </section>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="script.js"></script>
 
 </body>
