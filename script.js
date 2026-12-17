@@ -4,6 +4,7 @@ const SUPABASE_KEY = "sb_publishable_U1p9ES6z8Ked2rXWAtHFuw_xaAD5itg";
 
 const EMAIL_SERVICE = "service_f3350qr";
 const EMAIL_TEMPLATE = "template_1shdhxc";
+const EMAIL_CONFIRMATION_TEMPLATE = "template_ypskw6l";
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -162,12 +163,21 @@ if ($("booking-form")) {
 
         const name = $("client-name")?.value.trim();
         const phone = $("client-phone")?.value.trim();
+        const email = $("client-email")?.value.trim();
         const service = $("service")?.value;
         const date = $("date")?.value;
         const time = $("time")?.value;
 
-        if (!name || !phone || !service || !date || !time) {
+        if (!name || !phone || !email || !service || !date || !time) {
             showMessage("booking-message", "Popuni sva polja.");
+            return;
+        }
+
+        const emailInput = $("client-email");
+
+        if (emailInput && !emailInput.checkValidity()) {
+            showMessage("booking-message", "Upiši ispravnu e-mail adresu.");
+            emailInput.focus();
             return;
         }
 
@@ -193,7 +203,8 @@ if ($("booking-form")) {
                 p_slot_id: slot.id,
                 p_name: name,
                 p_phone: phone,
-                p_service: service
+                p_service: service,
+                p_email: email
             });
 
             if (error) throw error;
@@ -228,7 +239,7 @@ if ($("booking-form")) {
                 "booking-message",
                 emailSent
                     ? "Zahtjev je poslan! Jakov će potvrditi termin."
-                    : "Zahtjev je spremljen. E-mail obavijest nije poslana."
+                    : "Zahtjev je spremljen. E-mail obavijest Jakovu nije poslana."
             );
 
         } catch (error) {
@@ -434,7 +445,7 @@ async function updateBookingStatus(booking, bookingStatus, slotStatus) {
     if (bookingError) {
         console.error("Greška rezervacije:", bookingError);
         alert("Greška pri promjeni rezervacije: " + bookingError.message);
-        return;
+        return false;
     }
 
     const { error: slotError } = await sb
@@ -445,16 +456,65 @@ async function updateBookingStatus(booking, bookingStatus, slotStatus) {
     if (slotError) {
         console.error("Greška termina:", slotError);
         alert("Rezervacija je ažurirana, ali termin nije: " + slotError.message);
+        await refreshData();
+        return false;
     }
 
     await refreshData();
+    return true;
+}
+
+async function sendCustomerConfirmation(booking) {
+    if (!booking.email) {
+        alert("Rezervacija je potvrđena, ali kupac nema spremljenu e-mail adresu.");
+        return;
+    }
+
+    if (typeof emailjs === "undefined") {
+        alert("Rezervacija je potvrđena, ali EmailJS nije učitan.");
+        return;
+    }
+
+    const slot = slots.find(item => item.id === booking.slot_id);
+
+    if (!slot) {
+        alert("Rezervacija je potvrđena, ali datum termina nije pronađen.");
+        return;
+    }
+
+    try {
+        await emailjs.send(
+            EMAIL_SERVICE,
+            EMAIL_CONFIRMATION_TEMPLATE,
+            {
+                to_email: booking.email,
+                name: booking.name,
+                service: booking.service,
+                date: formatDate(slot.slot_date),
+                time: formatTime(slot.slot_time)
+            }
+        );
+
+        alert("Rezervacija je potvrđena. Kupcu je poslana e-mail potvrda.");
+
+    } catch (error) {
+        console.error("Greška slanja potvrde kupcu:", error);
+        alert(
+            "Rezervacija je potvrđena, ali e-mail kupcu nije poslan. " +
+            "Provjeri EmailJS postavke."
+        );
+    }
 }
 
 async function confirmRequest(id) {
     const booking = bookings.find(item => item.id === id);
     if (!booking || booking.status !== "pending") return;
 
-    await updateBookingStatus(booking, "confirmed", "booked");
+    const updated = await updateBookingStatus(booking, "confirmed", "booked");
+
+    if (updated) {
+        await sendCustomerConfirmation(booking);
+    }
 }
 
 async function rejectRequest(id) {
@@ -566,8 +626,8 @@ function renderRequests() {
         const slot = slots.find(item => item.id === booking.slot_id);
 
         const info = slot
-            ? `${booking.service} · ${formatDate(slot.slot_date)} · ${formatTime(slot.slot_time)} · ${booking.phone}`
-            : `${booking.service} · ${booking.phone}`;
+            ? `${booking.service} · ${formatDate(slot.slot_date)} · ${formatTime(slot.slot_time)} · ${booking.phone} · ${booking.email || "Nema e-maila"}`
+            : `${booking.service} · ${booking.phone} · ${booking.email || "Nema e-maila"}`;
 
         const { item } = createAdminItem(booking.name, info);
 
@@ -601,8 +661,8 @@ function renderConfirmed() {
         const slot = slots.find(item => item.id === booking.slot_id);
 
         const info = slot
-            ? `${booking.service} · ${formatDate(slot.slot_date)} · ${formatTime(slot.slot_time)} · ${booking.phone}`
-            : `${booking.service} · ${booking.phone}`;
+            ? `${booking.service} · ${formatDate(slot.slot_date)} · ${formatTime(slot.slot_time)} · ${booking.phone} · ${booking.email || "Nema e-maila"}`
+            : `${booking.service} · ${booking.phone} · ${booking.email || "Nema e-maila"}`;
 
         const status = booking.status === "completed"
             ? "Odrađeno"
