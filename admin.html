@@ -63,6 +63,7 @@
 <form id="booking-form" hidden>
     <input id="client-name">
     <input id="client-phone">
+    <input id="client-email">
     <select id="service"></select>
     <select id="date"></select>
     <select id="time"></select>
@@ -198,6 +199,15 @@
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+
+<script>
+    emailjs.init({
+        publicKey: "HakPBm1rddh3vK_jl"
+    });
+</script>
+
 <script src="script.js"></script>
 
 </body>
