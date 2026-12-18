@@ -14,6 +14,8 @@ let slots = [];
 let bookings = [];
 let isAdmin = false;
 let refreshTimer = null;
+let galleryPhotos = [];
+let lightboxIndex = 0;
 
 const prices = {
     "Šišanje gore": 5,
@@ -836,6 +838,262 @@ function renderAdmin() {
     renderConfirmed();
     renderStats();
     renderAnalytics();
+    renderGalleryAdmin();
+}
+
+
+/* GALERIJA */
+
+const GALLERY_BUCKET = "gallery";
+const GALLERY_TABLE = "gallery_photos";
+const MAX_GALLERY_PHOTOS = 10;
+const MAX_GALLERY_FILE_SIZE = 5 * 1024 * 1024;
+
+async function loadGallery() {
+    const { data, error } = await sb
+        .from(GALLERY_TABLE)
+        .select("id, storage_path, alt_text, created_at")
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        console.error("Greška pri učitavanju galerije:", error);
+        const grid = $("gallery-grid");
+        if (grid) grid.innerHTML = '<p class="gallery-empty">Galerija trenutačno nije dostupna.</p>';
+        return;
+    }
+
+    galleryPhotos = (data || []).map(photo => {
+        const { data: urlData } = sb.storage.from(GALLERY_BUCKET).getPublicUrl(photo.storage_path);
+        return { ...photo, publicUrl: urlData.publicUrl };
+    });
+
+    renderGallery();
+    if (isAdmin) renderGalleryAdmin();
+}
+
+function renderGallery() {
+    const grid = $("gallery-grid");
+    if (!grid) return;
+
+    grid.innerHTML = "";
+
+    if (!galleryPhotos.length) {
+        grid.innerHTML = '<p class="gallery-empty">Fotografije će uskoro biti dodane.</p>';
+        return;
+    }
+
+    galleryPhotos.forEach((photo, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "gallery-item";
+        button.setAttribute("aria-label", `Otvori fotografiju ${index + 1}`);
+
+        const image = document.createElement("img");
+        image.src = photo.publicUrl;
+        image.alt = photo.alt_text || `Jakov BarberShop, rad ${index + 1}`;
+        image.loading = "lazy";
+        image.decoding = "async";
+
+        const overlay = document.createElement("span");
+        overlay.className = "gallery-item-overlay";
+        overlay.textContent = "Pogledaj fotografiju";
+
+        button.append(image, overlay);
+        button.addEventListener("click", () => openLightbox(index));
+        grid.appendChild(button);
+    });
+}
+
+function openLightbox(index) {
+    if (!galleryPhotos.length) return;
+    lightboxIndex = (index + galleryPhotos.length) % galleryPhotos.length;
+
+    const lightbox = $("gallery-lightbox");
+    const image = $("lightbox-image");
+    if (!lightbox || !image) return;
+
+    image.src = galleryPhotos[lightboxIndex].publicUrl;
+    image.alt = galleryPhotos[lightboxIndex].alt_text || "Fotografija iz galerije";
+    if ($("lightbox-counter")) {
+        $("lightbox-counter").textContent = `${lightboxIndex + 1} / ${galleryPhotos.length}`;
+    }
+
+    lightbox.classList.add("is-open");
+    lightbox.setAttribute("aria-hidden", "false");
+    document.body.classList.add("lightbox-open");
+}
+
+function closeLightbox() {
+    const lightbox = $("gallery-lightbox");
+    if (!lightbox) return;
+    lightbox.classList.remove("is-open");
+    lightbox.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("lightbox-open");
+}
+
+function moveLightbox(direction) {
+    if (!galleryPhotos.length) return;
+    openLightbox(lightboxIndex + direction);
+}
+
+if ($("lightbox-close")) $("lightbox-close").addEventListener("click", closeLightbox);
+if ($("lightbox-prev")) $("lightbox-prev").addEventListener("click", () => moveLightbox(-1));
+if ($("lightbox-next")) $("lightbox-next").addEventListener("click", () => moveLightbox(1));
+if ($("gallery-lightbox")) {
+    $("gallery-lightbox").addEventListener("click", event => {
+        if (event.target === $("gallery-lightbox")) closeLightbox();
+    });
+}
+document.addEventListener("keydown", event => {
+    if (!$("gallery-lightbox")?.classList.contains("is-open")) return;
+    if (event.key === "Escape") closeLightbox();
+    if (event.key === "ArrowLeft") moveLightbox(-1);
+    if (event.key === "ArrowRight") moveLightbox(1);
+});
+
+function renderGalleryAdmin() {
+    const list = $("gallery-admin-list");
+    const count = $("gallery-admin-count");
+    const uploadButton = $("gallery-upload-button");
+    if (!list) return;
+
+    if (count) count.textContent = `${galleryPhotos.length} / ${MAX_GALLERY_PHOTOS} fotografija`;
+    if (uploadButton) uploadButton.disabled = galleryPhotos.length >= MAX_GALLERY_PHOTOS;
+
+    list.innerHTML = "";
+    if (!galleryPhotos.length) {
+        list.innerHTML = '<p class="empty-message">Galerija je prazna.</p>';
+        return;
+    }
+
+    galleryPhotos.forEach(photo => {
+        const item = document.createElement("div");
+        item.className = "gallery-admin-item";
+
+        const image = document.createElement("img");
+        image.src = photo.publicUrl;
+        image.alt = photo.alt_text || "Fotografija galerije";
+
+        const details = document.createElement("div");
+        details.className = "gallery-admin-details";
+        const title = document.createElement("strong");
+        title.textContent = photo.alt_text || "Fotografija bez opisa";
+        const date = document.createElement("span");
+        date.textContent = new Date(photo.created_at).toLocaleDateString("hr-HR");
+        details.append(title, date);
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "gallery-delete-button";
+        remove.textContent = "Obriši";
+        remove.addEventListener("click", () => deleteGalleryPhoto(photo));
+
+        item.append(image, details, remove);
+        list.appendChild(item);
+    });
+}
+
+if ($("gallery-upload-form")) {
+    $("gallery-upload-form").addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        if (!isAdmin) {
+            showMessage("gallery-admin-message", "Za dodavanje fotografija potrebna je administratorska prijava.");
+            return;
+        }
+
+        const fileInput = $("gallery-file");
+        const file = fileInput?.files?.[0];
+        const altText = $("gallery-alt")?.value.trim() || "";
+
+        if (!file) {
+            showMessage("gallery-admin-message", "Odaberi fotografiju.");
+            return;
+        }
+
+        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+            showMessage("gallery-admin-message", "Podržani su JPG, PNG i WEBP formati.");
+            return;
+        }
+
+        if (file.size > MAX_GALLERY_FILE_SIZE) {
+            showMessage("gallery-admin-message", "Fotografija mora biti manja od 5 MB.");
+            return;
+        }
+
+        if (galleryPhotos.length >= MAX_GALLERY_PHOTOS) {
+            showMessage("gallery-admin-message", "Galerija već sadrži 10 fotografija.");
+            return;
+        }
+
+        const button = $("gallery-upload-button");
+        setButton(button, "UČITAVANJE...", true);
+
+        const extension = file.type === "image/png" ? "png" :
+            file.type === "image/webp" ? "webp" : "jpg";
+        const storagePath = `${crypto.randomUUID()}.${extension}`;
+
+        try {
+            const { error: uploadError } = await sb.storage
+                .from(GALLERY_BUCKET)
+                .upload(storagePath, file, {
+                    cacheControl: "3600",
+                    upsert: false,
+                    contentType: file.type
+                });
+
+            if (uploadError) throw uploadError;
+
+            const { error: insertError } = await sb
+                .from(GALLERY_TABLE)
+                .insert({
+                    storage_path: storagePath,
+                    alt_text: altText || null
+                });
+
+            if (insertError) {
+                await sb.storage.from(GALLERY_BUCKET).remove([storagePath]);
+                throw insertError;
+            }
+
+            this.reset();
+            showMessage("gallery-admin-message", "Fotografija je dodana u galeriju.");
+            await loadGallery();
+        } catch (error) {
+            console.error("Greška pri dodavanju fotografije:", error);
+            showMessage("gallery-admin-message", error.message || "Fotografiju nije moguće dodati.");
+        } finally {
+            setButton(button, "DODAJ U GALERIJU", false);
+            if (galleryPhotos.length >= MAX_GALLERY_PHOTOS && button) button.disabled = true;
+        }
+    });
+}
+
+async function deleteGalleryPhoto(photo) {
+    if (!isAdmin) return;
+    if (!confirm("Želiš li obrisati ovu fotografiju iz galerije?")) return;
+
+    const { error: deleteRowError } = await sb
+        .from(GALLERY_TABLE)
+        .delete()
+        .eq("id", photo.id);
+
+    if (deleteRowError) {
+        console.error("Greška brisanja fotografije:", deleteRowError);
+        alert("Fotografiju nije moguće obrisati: " + deleteRowError.message);
+        return;
+    }
+
+    const { error: deleteFileError } = await sb.storage
+        .from(GALLERY_BUCKET)
+        .remove([photo.storage_path]);
+
+    if (deleteFileError) {
+        console.error("Greška brisanja datoteke:", deleteFileError);
+        alert("Zapis je obrisan, ali datoteku nije moguće ukloniti iz Storagea: " + deleteFileError.message);
+    }
+
+    await loadGallery();
 }
 
 /* POČETNO UČITAVANJE */
@@ -851,6 +1109,7 @@ async function initialize() {
     if ($("slot-date")) $("slot-date").min = today;
 
     await loadSlots();
+    await loadGallery();
 
     const adminPage = Boolean($("admin-login") || $("admin-dashboard"));
 
