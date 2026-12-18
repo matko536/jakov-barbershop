@@ -1,214 +1,107 @@
-
 <!DOCTYPE html>
 <html lang="hr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Jakov BarberShop | Upravljanje</title>
-
     <link rel="stylesheet" href="style.css">
-
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
-
     <style>
-        body {
-            min-height: 100vh;
-            background: #090909;
-        }
-
-        .admin-section {
-            display: block !important;
-            min-height: 100vh;
-            padding: 45px 0;
-        }
-
-        .admin-container {
-            width: min(900px, 90%);
-            margin: auto;
-        }
-
-        .admin-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 35px;
-            padding-bottom: 20px;
-            border-bottom: 1px solid rgba(255,255,255,.13);
-        }
-
-        .admin-header a {
-            color: #d9a653;
-            font-size: 13px;
-        }
-
-        .admin-header h1 {
-            font-family: "Playfair Display", serif;
-            font-size: 27px;
-        }
-
-        .admin-section > .admin-container > h2 {
-            font-family: "Playfair Display", serif;
-            text-align: center;
-            margin-bottom: 25px;
-        }
+        body { min-height: 100vh; background: #F4F6F6; }
+        .admin-section { display: block !important; min-height: 100vh; padding: 45px 0; }
+        .admin-container { width: min(1000px, 90%); margin: auto; }
+        .admin-header { display:flex; justify-content:space-between; align-items:center; gap:20px; margin-bottom:35px; padding-bottom:20px; border-bottom:1px solid rgba(6,20,27,.13); }
+        .admin-header a { color:#1034A6; font-size:13px; font-weight:600; }
+        .admin-header h1 { font-family:"Playfair Display",serif; font-size:27px; }
+        .admin-section > .admin-container > h2 { font-family:"Playfair Display",serif; text-align:center; margin-bottom:25px; }
+        @media(max-width:600px){.admin-header{align-items:flex-start;flex-direction:column;}}
     </style>
 </head>
-
 <body>
-
 <button id="admin-open" hidden type="button"></button>
-
 <form id="booking-form" hidden>
-    <input id="client-name">
-    <input id="client-phone">
-    <input id="client-email">
-    <select id="service"></select>
-    <select id="date"></select>
-    <select id="time"></select>
+    <input id="client-name"><input id="client-phone"><input id="client-email">
+    <select id="service"></select><select id="date"></select><select id="time"></select>
 </form>
 
 <section class="admin-section" id="admin-section">
-
     <div class="admin-container">
-
         <div class="admin-header">
-            <h1>JAKOV<span style="color:#d9a653">.</span> ADMIN</h1>
+            <h1>JAKOV<span style="color:#1034A6">.</span> ADMIN</h1>
             <a href="index.html">← Povratak na stranicu</a>
         </div>
-
         <div class="section-heading">
-            <div class="heading-line"></div>
-            <span>UPRAVLJANJE</span>
-            <div class="heading-line"></div>
+            <div class="heading-line"></div><span>UPRAVLJANJE</span><div class="heading-line"></div>
         </div>
-
         <h2>Admin panel</h2>
 
         <div id="admin-login" class="admin-box">
             <h3>Prijava administratora</h3>
-
             <form id="login-form">
-                <input
-                    type="email"
-                    id="admin-email"
-                    placeholder="E-mail administratora"
-                    required
-                >
-
-                <input
-                    type="password"
-                    id="admin-password"
-                    placeholder="Lozinka"
-                    required
-                >
-
-                <button class="gold-button" type="submit">
-                    PRIJAVI SE
-                </button>
-
+                <input type="email" id="admin-email" placeholder="E-mail administratora" required>
+                <input type="password" id="admin-password" placeholder="Lozinka" required>
+                <button class="gold-button" type="submit">PRIJAVI SE</button>
                 <p id="login-error" class="message"></p>
             </form>
         </div>
 
         <div id="admin-dashboard" hidden>
-
             <div class="admin-top">
-                <div>
-                    <div class="eyebrow">DOBRODOŠAO NATRAG</div>
-                    <h3>Pregled poslovanja</h3>
-                </div>
-
-                <button id="logout-button" class="outline-button">
-                    Odjava
-                </button>
+                <div><div class="eyebrow">DOBRODOŠAO NATRAG</div><h3>Pregled poslovanja</h3></div>
+                <button id="logout-button" class="outline-button">Odjava</button>
             </div>
 
             <div class="admin-stats">
-                <div class="stat-card">
-                    <span id="total-revenue">0 €</span>
-                    <p>Ukupna zarada</p>
-                </div>
-
-                <div class="stat-card">
-                    <span id="monthly-revenue">0 €</span>
-                    <p>Zarada ovaj mjesec</p>
-                </div>
-
-                <div class="stat-card">
-                    <span id="completed-count">0</span>
-                    <p>Odrađena šišanja</p>
-                </div>
-
-                <div class="stat-card">
-                    <span id="pending-count">0</span>
-                    <p>Na čekanju</p>
-                </div>
-
-                <div class="stat-card">
-                    <span id="booked-count">0</span>
-                    <p>Potvrđeni termini</p>
-                </div>
+                <div class="stat-card"><span id="total-revenue">0 €</span><p>Ukupna zarada</p></div>
+                <div class="stat-card"><span id="monthly-revenue">0 €</span><p>Zarada ovaj mjesec</p></div>
+                <div class="stat-card"><span id="completed-count">0</span><p>Odrađena šišanja</p></div>
+                <div class="stat-card"><span id="pending-count">0</span><p>Na čekanju</p></div>
+                <div class="stat-card"><span id="booked-count">0</span><p>Potvrđeni termini</p></div>
             </div>
 
             <div class="admin-box analytics-box">
                 <h3>Analiza poslovanja</h3>
-                <p class="analytics-subtitle">
-                    Pregled zarade u posljednjih 7 dana
-                </p>
-
+                <p class="analytics-subtitle">Pregled zarade u posljednjih 7 dana</p>
                 <div id="revenue-chart" class="revenue-chart"></div>
-
                 <div class="analytics-divider"></div>
-
                 <h3>Popularnost usluga</h3>
                 <div id="service-analytics"></div>
             </div>
 
             <div class="admin-box">
-                <h3>Dodaj slobodan termin</h3>
+                <h3>Galerija fotografija</h3>
+                <p class="gallery-admin-description">Dodaj do 10 fotografija. Preporučujemo JPG, PNG ili WEBP do 5 MB po fotografiji.</p>
+                <form id="gallery-upload-form" class="gallery-upload-form">
+                    <label class="gallery-file-label" for="gallery-file">Odaberi fotografiju</label>
+                    <input type="file" id="gallery-file" accept="image/jpeg,image/png,image/webp" required>
+                    <input type="text" id="gallery-alt" maxlength="100" placeholder="Kratki opis fotografije (nije obavezno)">
+                    <button class="gold-button" type="submit" id="gallery-upload-button">DODAJ U GALERIJU</button>
+                </form>
+                <p id="gallery-admin-message" class="message" aria-live="polite"></p>
+                <div class="gallery-admin-count" id="gallery-admin-count">0 / 10 fotografija</div>
+                <div id="gallery-admin-list" class="gallery-admin-list"></div>
+            </div>
 
+            <div class="admin-box">
+                <h3>Dodaj slobodan termin</h3>
                 <form id="slot-form" class="admin-form">
                     <input type="date" id="slot-date" required>
                     <input type="time" id="slot-time" required>
-
-                    <button class="gold-button" type="submit">
-                        DODAJ TERMIN
-                    </button>
+                    <button class="gold-button" type="submit">DODAJ TERMIN</button>
                 </form>
             </div>
-
-            <div class="admin-box">
-                <h3>Termini</h3>
-                <div id="slots-list" class="admin-list"></div>
-            </div>
-
-            <div class="admin-box">
-                <h3>Zahtjevi za rezervaciju</h3>
-                <div id="requests-list" class="admin-list"></div>
-            </div>
-
-            <div class="admin-box">
-                <h3>Rezervacije i odrađena šišanja</h3>
-                <div id="confirmed-list" class="admin-list"></div>
-            </div>
-
+            <div class="admin-box"><h3>Termini</h3><div id="slots-list" class="admin-list"></div></div>
+            <div class="admin-box"><h3>Zahtjevi za rezervaciju</h3><div id="requests-list" class="admin-list"></div></div>
+            <div class="admin-box"><h3>Rezervacije i odrađena šišanja</h3><div id="confirmed-list" class="admin-list"></div></div>
         </div>
     </div>
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-
-<script>
-    emailjs.init({
-        publicKey: "HakPBm1rddh3vK_jl"
-    });
-</script>
-
+<script>emailjs.init({ publicKey: "HakPBm1rddh3vK_jl" });</script>
 <script src="script.js"></script>
-
 </body>
 </html>
