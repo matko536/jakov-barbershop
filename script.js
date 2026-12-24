@@ -31,6 +31,33 @@ function formatTime(time) {
     return String(time).slice(0, 5);
 }
 
+function getLocalDateTimeKey(date, time) {
+    return `${date}T${formatTime(time)}`;
+}
+
+function isSlotPast(slot) {
+    if (!slot?.slot_date || !slot?.slot_time) return true;
+    const slotDateTime = new Date(getLocalDateTimeKey(slot.slot_date, slot.slot_time));
+    return Number.isNaN(slotDateTime.getTime()) || slotDateTime.getTime() <= Date.now();
+}
+
+function getSlotStatusLabel(slot) {
+    const labels = {
+        free: "Slobodno",
+        pending: "Na čekanju",
+        booked: "Zauzeto",
+        completed: "Odrađeno"
+    };
+    return labels[slot.status] || "Nedostupno";
+}
+
+function getSlotStatusClass(slot) {
+    if (slot.status === "free") return "free";
+    if (slot.status === "pending") return "pending";
+    if (slot.status === "booked") return "booked";
+    return "unavailable";
+}
+
 function showMessage(id, message) {
     const element = $(id);
     if (element) element.textContent = message;
@@ -89,23 +116,26 @@ async function refreshData() {
 
 /* JAVNI ODABIR TERMINA */
 
+function getFutureSlots() {
+    return slots
+        .filter(slot => !isSlotPast(slot))
+        .sort((a, b) =>
+            (a.slot_date + formatTime(a.slot_time)).localeCompare(
+                b.slot_date + formatTime(b.slot_time)
+            )
+        );
+}
+
 function renderBookingDates() {
     const dateSelect = $("date");
     if (!dateSelect) return;
 
     const selectedDate = dateSelect.value;
+    const futureFreeSlots = getFutureSlots().filter(slot => slot.status === "free");
 
     dateSelect.innerHTML = '<option value="">Odaberi datum</option>';
 
-    const freeSlots = slots
-        .filter(slot => slot.status === "free")
-        .sort((a, b) =>
-            (a.slot_date + a.slot_time).localeCompare(
-                b.slot_date + b.slot_time
-            )
-        );
-
-    const dates = [...new Set(freeSlots.map(slot => slot.slot_date))];
+    const dates = [...new Set(futureFreeSlots.map(slot => slot.slot_date))];
 
     dates.forEach(date => {
         const option = document.createElement("option");
@@ -114,30 +144,23 @@ function renderBookingDates() {
         dateSelect.appendChild(option);
     });
 
-    if (dates.includes(selectedDate)) {
-        dateSelect.value = selectedDate;
-    }
+    if (dates.includes(selectedDate)) dateSelect.value = selectedDate;
 
     renderBookingTimes();
+    renderPublicAvailability();
 }
 
 function renderBookingTimes() {
     const dateSelect = $("date");
     const timeSelect = $("time");
-
     if (!dateSelect || !timeSelect) return;
 
     const selectedTime = timeSelect.value;
     const date = dateSelect.value;
-
     timeSelect.innerHTML = '<option value="">Odaberi vrijeme</option>';
 
-    slots
-        .filter(slot =>
-            slot.slot_date === date &&
-            slot.status === "free"
-        )
-        .sort((a, b) => a.slot_time.localeCompare(b.slot_time))
+    getFutureSlots()
+        .filter(slot => slot.slot_date === date && slot.status === "free")
         .forEach(slot => {
             const option = document.createElement("option");
             option.value = formatTime(slot.slot_time);
@@ -150,8 +173,127 @@ function renderBookingTimes() {
     }
 }
 
+function selectPublicSlot(slot) {
+    if (!slot || slot.status !== "free" || isSlotPast(slot)) return;
+
+    const dateSelect = $("date");
+    const timeSelect = $("time");
+    if (!dateSelect || !timeSelect) return;
+
+    dateSelect.value = slot.slot_date;
+    renderBookingTimes();
+    timeSelect.value = formatTime(slot.slot_time);
+    dateSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    timeSelect.value = formatTime(slot.slot_time);
+
+    const form = $("booking-form");
+    form?.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function renderPublicAvailability() {
+    const form = $("booking-form");
+    if (!form) return;
+
+    let wrapper = $("public-availability");
+    if (!wrapper) {
+        wrapper = document.createElement("div");
+        wrapper.id = "public-availability";
+        wrapper.className = "availability-wrapper";
+        const firstRow = form.querySelector(".form-row");
+        if (firstRow) form.insertBefore(wrapper, firstRow);
+        else form.prepend(wrapper);
+    }
+
+    const futureSlots = getFutureSlots();
+    wrapper.innerHTML = "";
+
+    const heading = document.createElement("div");
+    heading.className = "availability-heading";
+    const title = document.createElement("h3");
+    title.textContent = "Dostupni termini";
+    const subtitle = document.createElement("p");
+    subtitle.textContent = "Odaberi slobodan termin klikom na redak.";
+    heading.append(title, subtitle);
+    wrapper.appendChild(heading);
+
+    const legend = document.createElement("div");
+    legend.className = "availability-legend";
+    [
+        ["free", "Slobodno"],
+        ["booked", "Zauzeto"],
+        ["pending", "Na čekanju"],
+        ["unavailable", "Nedostupno"]
+    ].forEach(([status, label]) => {
+        const item = document.createElement("span");
+        item.className = "availability-legend-item";
+        const dot = document.createElement("i");
+        dot.className = `availability-dot ${status}`;
+        const text = document.createElement("span");
+        text.textContent = label;
+        item.append(dot, text);
+        legend.appendChild(item);
+    });
+    wrapper.appendChild(legend);
+
+    if (!futureSlots.length) {
+        const empty = document.createElement("p");
+        empty.className = "availability-empty";
+        empty.textContent = "Trenutačno nema budućih termina.";
+        wrapper.appendChild(empty);
+        return;
+    }
+
+    const tableWrap = document.createElement("div");
+    tableWrap.className = "availability-table-wrap";
+    const table = document.createElement("table");
+    table.className = "availability-table";
+    table.innerHTML = `
+        <thead><tr><th>Datum</th><th>Vrijeme</th><th>Status</th></tr></thead>
+        <tbody></tbody>
+    `;
+    const tbody = table.querySelector("tbody");
+
+    futureSlots.forEach(slot => {
+        const row = document.createElement("tr");
+        const dateCell = document.createElement("td");
+        const timeCell = document.createElement("td");
+        const statusCell = document.createElement("td");
+        const status = document.createElement("span");
+        const statusClass = getSlotStatusClass(slot);
+
+        dateCell.textContent = formatDate(slot.slot_date);
+        timeCell.textContent = formatTime(slot.slot_time);
+        status.className = `availability-status ${statusClass}`;
+        status.textContent = getSlotStatusLabel(slot);
+        statusCell.appendChild(status);
+        row.append(dateCell, timeCell, statusCell);
+
+        if (slot.status === "free") {
+            row.classList.add("availability-row-free");
+            row.tabIndex = 0;
+            row.setAttribute("role", "button");
+            row.setAttribute("aria-label", `Odaberi termin ${formatDate(slot.slot_date)} u ${formatTime(slot.slot_time)}`);
+            row.addEventListener("click", () => selectPublicSlot(slot));
+            row.addEventListener("keydown", event => {
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    selectPublicSlot(slot);
+                }
+            });
+        }
+
+        tbody.appendChild(row);
+    });
+
+    tableWrap.appendChild(table);
+    wrapper.appendChild(tableWrap);
+}
+
 if ($("date")) {
-    $("date").addEventListener("change", renderBookingTimes);
+    $("date").addEventListener("change", () => {
+        renderBookingTimes();
+        renderPublicAvailability();
+    });
 }
 
 /* SLANJE REZERVACIJE */
@@ -186,7 +328,8 @@ if ($("booking-form")) {
         const slot = slots.find(item =>
             item.slot_date === date &&
             formatTime(item.slot_time) === time &&
-            item.status === "free"
+            item.status === "free" &&
+            !isSlotPast(item)
         );
 
         if (!slot) {
@@ -421,6 +564,25 @@ if ($("slot-form")) {
 /* BRISANJE TERMINA */
 
 async function deleteSlot(id) {
+    if (!isAdmin) return;
+
+    const { data: linkedBookings, error: lookupError } = await sb
+        .from("bookings")
+        .select("id")
+        .eq("slot_id", id)
+        .limit(1);
+
+    if (lookupError) {
+        console.error("Greška provjere rezervacija:", lookupError);
+        alert("Nije moguće provjeriti povezane rezervacije: " + lookupError.message);
+        return;
+    }
+
+    if (linkedBookings?.length) {
+        alert("Ovaj termin ima povezanu rezervaciju. Neću ga obrisati kako bi povijest rezervacija ostala sačuvana.");
+        return;
+    }
+
     const { error } = await sb
         .from("slots")
         .delete()
@@ -586,29 +748,50 @@ function renderSlots() {
         return;
     }
 
-    slots.forEach(slot => {
-        const statusText = {
-            free: "Slobodan",
-            pending: "Na čekanju",
-            booked: "Rezerviran",
-            completed: "Odrađeno"
-        }[slot.status] || slot.status;
+    const wrapper = document.createElement("div");
+    wrapper.className = "admin-slots-table-wrap";
+    const table = document.createElement("table");
+    table.className = "admin-slots-table";
+    table.innerHTML = `
+        <thead><tr><th>Datum</th><th>Vrijeme</th><th>Status</th><th>Radnja</th></tr></thead>
+        <tbody></tbody>
+    `;
+    const tbody = table.querySelector("tbody");
 
-        const { item } = createAdminItem(
-            `${formatDate(slot.slot_date)} · ${formatTime(slot.slot_time)}`,
-            statusText
-        );
+    [...slots]
+        .sort((a, b) => (a.slot_date + formatTime(a.slot_time)).localeCompare(b.slot_date + formatTime(b.slot_time)))
+        .forEach(slot => {
+            const row = document.createElement("tr");
+            const dateCell = document.createElement("td");
+            const timeCell = document.createElement("td");
+            const statusCell = document.createElement("td");
+            const actionCell = document.createElement("td");
+            const status = document.createElement("span");
 
-        if (slot.status === "free") {
-            const actions = document.createElement("div");
-            actions.className = "admin-actions";
+            dateCell.textContent = formatDate(slot.slot_date);
+            timeCell.textContent = formatTime(slot.slot_time);
+            const pastFreeSlot = isSlotPast(slot) && slot.status === "free";
+            status.className = `availability-status ${pastFreeSlot ? "unavailable" : getSlotStatusClass(slot)}`;
+            status.textContent = pastFreeSlot ? "Prošlo" : getSlotStatusLabel(slot);
+            statusCell.appendChild(status);
 
-            addAction(actions, "Obriši", () => deleteSlot(slot.id));
-            item.appendChild(actions);
-        }
+            if (slot.status === "free") {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "admin-delete-slot";
+                button.textContent = "Obriši";
+                button.addEventListener("click", () => deleteSlot(slot.id));
+                actionCell.appendChild(button);
+            } else {
+                actionCell.textContent = "-";
+            }
 
-        container.appendChild(item);
-    });
+            row.append(dateCell, timeCell, statusCell, actionCell);
+            tbody.appendChild(row);
+        });
+
+    wrapper.appendChild(table);
+    container.appendChild(wrapper);
 }
 
 function renderRequests() {
