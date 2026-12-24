@@ -1427,3 +1427,47 @@ body.lightbox-open {
     .gallery-admin-item img { width: 62px; height: 62px; }
     .gallery-delete-button { grid-column: 1 / -1; width: 100%; }
 }
+
+
+/* TABLICE DOSTUPNOSTI TERMINA */
+.availability-wrapper {
+    margin: 0 0 28px;
+    padding: 22px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+}
+.availability-heading { margin-bottom: 16px; }
+.availability-heading h3 { margin-bottom: 4px; color: var(--navy); font-size: 17px; }
+.availability-heading p { color: var(--secondary-text); font-size: 12px; }
+.availability-legend { display: flex; flex-wrap: wrap; gap: 12px 18px; margin: 0 0 16px; }
+.availability-legend-item { display: inline-flex; align-items: center; gap: 7px; color: var(--secondary-text); font-size: 11px; }
+.availability-dot { width: 9px; height: 9px; display: inline-block; flex: 0 0 9px; border-radius: 50%; }
+.availability-dot.free { background: #26965B; }
+.availability-dot.booked { background: #D94B4B; }
+.availability-dot.pending { background: #E49A2F; }
+.availability-dot.unavailable { background: #92999D; }
+.availability-table-wrap, .admin-slots-table-wrap { width: 100%; overflow-x: auto; }
+.availability-table, .admin-slots-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
+.availability-table th, .availability-table td, .admin-slots-table th, .admin-slots-table td { padding: 12px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.availability-table th, .admin-slots-table th { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+.availability-table td, .admin-slots-table td { color: var(--text); }
+.availability-row-free { cursor: pointer; transition: background .15s ease; }
+.availability-row-free:hover, .availability-row-free:focus { background: #EFF8F2; outline: none; }
+.availability-row-free:focus-visible { box-shadow: inset 0 0 0 2px #26965B; }
+.availability-status { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 700; }
+.availability-status::before { content: ""; width: 8px; height: 8px; display: inline-block; border-radius: 50%; background: #92999D; }
+.availability-status.free::before { background: #26965B; }
+.availability-status.booked::before { background: #D94B4B; }
+.availability-status.pending::before { background: #E49A2F; }
+.availability-status.unavailable::before { background: #92999D; }
+.availability-empty { padding: 18px 0 4px; color: var(--muted); font-size: 12px; text-align: center; }
+.admin-slots-table-wrap { border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.admin-delete-slot { padding: 7px 11px; border: 1px solid #E5B8B8; border-radius: 6px; background: #FFF7F7; color: #A83232; font-size: 11px; font-weight: 700; }
+.admin-delete-slot:hover { background: #FCEAEA; }
+@media (max-width: 600px) {
+    .availability-wrapper { padding: 16px 12px; }
+    .availability-table th, .availability-table td, .admin-slots-table th, .admin-slots-table td { padding: 10px 8px; font-size: 11px; }
+    .availability-legend { gap: 9px 12px; }
+    .availability-legend-item { font-size: 10px; }
+}
